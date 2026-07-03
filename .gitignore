@@ -1,0 +1,4 @@
+# Rust build output (nextest writes junit.xml under here too)
+/target/
+
+# Cargo.lock is committed for reproducible demo builds — keep it.

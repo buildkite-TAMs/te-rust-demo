@@ -1,0 +1,33 @@
+# Rust + Buildkite Test Engine demo pipeline — JUnit-XML IMPORT path.
+#
+# The flow is:
+#   1. cargo-nextest runs the tests and writes a JUnit XML report
+#      (target/nextest/ci/junit.xml, via the "ci" profile in .config/nextest.toml).
+#   2. curl uploads that report to the Test Engine analytics API.
+# Both steps live in .buildkite/steps/run.sh (a committed script).
+#
+# The suite upload token is pulled from a Buildkite cluster secret
+# (RUST_ANALYTICS_TOKEN) at job start — never committed, never a plain env var.
+# Secret env names can't start with BUILDKITE, so the script re-exports it to the
+# name the upload API expects (BUILDKITE_ANALYTICS_TOKEN).
+#
+# NOTE the "$$" below: `buildkite-agent pipeline upload` interpolates single "$"
+# variables at UPLOAD time (before the secret exists), which would blank the
+# token. "$$" escapes to a literal "$" so the shell expands it at RUNTIME inside
+# the container, where the secret is present. (Script file CONTENTS are not
+# interpolated, so run.sh itself can use plain single-$ safely.)
+steps:
+  - label: ":rust: Rust → Test Engine (JUnit import)"
+    key: "rust-test-engine"
+    command: 'RUST_ANALYTICS_TOKEN="$$RUST_ANALYTICS_TOKEN" ./.buildkite/steps/run.sh'
+    secrets:
+      - RUST_ANALYTICS_TOKEN
+    plugins:
+      - docker#v5.13.0:
+          image: "rust:1-slim"
+          # Pass the CI env (branch/commit/build id) + the secret into the container.
+          propagate-environment: true
+          environment:
+            - "RUST_ANALYTICS_TOKEN"
+    agents:
+      queue: "aws"

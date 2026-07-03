@@ -1,0 +1,7 @@
+# cargo-nextest configuration.
+#
+# The [profile.ci.junit] section makes nextest emit a JUnit XML report when the
+# "ci" profile is selected (`cargo nextest run --profile ci`). nextest writes it
+# to  target/nextest/ci/junit.xml  — that's the file we upload to Test Engine.
+[profile.ci.junit]
+path = "junit.xml"
