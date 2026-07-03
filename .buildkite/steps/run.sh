@@ -15,6 +15,12 @@ set -euo pipefail
 # RUST_ANALYTICS_TOKEN. The upload API expects it as BUILDKITE_ANALYTICS_TOKEN.
 export BUILDKITE_ANALYTICS_TOKEN="${RUST_ANALYTICS_TOKEN:-}"
 
+# rust:1-slim ships without curl; install it (needed to fetch nextest + upload).
+if ! command -v curl >/dev/null 2>&1; then
+  echo "--- :package: Installing curl"
+  apt-get update -qq && apt-get install -y -qq --no-install-recommends curl >/dev/null
+fi
+
 echo "--- :rust: Installing cargo-nextest"
 # Fast prebuilt binary install — no compile needed.
 curl -LsSf https://get.nexte.st/latest/linux | tar zxf - -C "${CARGO_HOME:-$HOME/.cargo}/bin"
